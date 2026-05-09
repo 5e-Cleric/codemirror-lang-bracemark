@@ -1,0 +1,162 @@
+@top Document { Page* }
+
+Page {
+  PageBreak
+  (Block | Paragraph)*
+}
+
+Block {
+  BlockStart
+  DeclarationList
+  NewLine
+  BlockBody
+  BlockEnd
+}
+
+BlockBody {
+  BlockLine*
+}
+
+BlockLine {
+  NewLine | BlockContent
+}
+
+BlockContent {
+  RawText
+  | ColumnBreak
+  | SnippetBreak
+  | Block
+}
+
+PageBreak {
+  PageToken ("{" RawText "}")?
+}
+
+SnippetBreak {
+  SnippetToken RawText
+}
+
+ColumnBreak {
+  ColumnToken RawText
+}
+
+Paragraph {
+  RawText | NewLine
+}
+
+/* -------------------------
+   Declarations (metadata)
+-------------------------- */
+
+DeclarationList {
+  Declaration (Comma Declaration)*
+}
+
+Declaration {
+  Style
+  | Attribute
+  | Id
+  | Class
+}
+
+Style {
+  Identifier Colon PropertyValue
+}
+
+Attribute {
+  Identifier "=" AttributeValue
+}
+
+Id {
+  IdToken
+}
+
+Class {
+  ClassToken
+}
+
+/* -------------------------
+   Tokens
+-------------------------- */
+
+@tokens {
+
+  PageToken    { "\\page" }
+  SnippetToken { "\\snippet" }
+  ColumnToken  { "\\column" }
+
+  /* ---------- text ---------- */
+
+  RawText {
+    ![\\{}\n]+
+  }
+
+  NewLine { "\n" }
+
+  /* ---------- CSS style ---------- */
+
+  Identifier {
+    $[a-zA-Z_-] ($[a-zA-Z0-9_-])*
+  }
+
+  Colon { ":" }
+
+  PropertyValue {
+    ![;\n}]+
+  }
+    Comma { "," }
+
+  /* ---------- HTML-like attributes ---------- */
+
+  AttributeValue {
+    String | UnquotedValue
+  }
+
+String {
+  "\"" StringContent "\""
+}
+
+StringContent {
+  StringChar*
+}
+
+StringChar {
+  !["\\]
+  | EscapedQuote
+}
+
+EscapedQuote {
+  "\\\""
+}
+
+  UnquotedValue {
+    ![\s"{}]+
+  }
+
+  "="
+
+  /* ---------- ID / Class syntax ---------- */
+
+  IdName {
+    $[a-zA-Z_]($[a-zA-Z0-9_-])*
+  }
+
+  ClassName {
+    $[a-zA-Z_]($[a-zA-Z0-9_-])*
+  }
+
+  IdToken {
+    "#" IdName
+  }
+
+  ClassToken {
+    "." ClassName
+  }
+
+  /* ---------- block syntax ---------- */
+
+  BlockStart { "{{" }
+  BlockEnd   { "}}" }
+
+  "{" "}"
+}
