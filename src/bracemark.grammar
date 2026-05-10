@@ -1,162 +1,192 @@
-@top Document { Page* }
-
-Page {
-  PageBreak
-  (Block | Paragraph)*
+@top Document {
+  PageList?
 }
 
+PageList {
+  Page
+  | PageList PageBreak Page
+}
+
+Page {
+  Block*
+}
+
+/* =========================
+   BLOCKS
+========================= */
+
 Block {
-  BlockStart
-  DeclarationList
+  Paragraph
+  | MustacheBlock
+  | ColumnBreak
+  | SnippetBreak
+}
+
+MustacheBlock {
+  BlockOpen
+  DeclarationList?
   NewLine
   BlockBody
-  BlockEnd
+  BlockClose
 }
 
 BlockBody {
-  BlockLine*
+  BlockItem*
 }
 
-BlockLine {
-  NewLine | BlockContent
-}
-
-BlockContent {
-  RawText
+BlockItem {
+  Paragraph
+  | MustacheBlock
   | ColumnBreak
   | SnippetBreak
-  | Block
 }
 
-PageBreak {
-  PageToken ("{" RawText "}")?
-}
-
-SnippetBreak {
-  SnippetToken RawText
-}
-
-ColumnBreak {
-  ColumnToken RawText
-}
-
-Paragraph {
-  RawText | NewLine
-}
-
-/* -------------------------
-   Declarations (metadata)
--------------------------- */
+/* =========================
+   DECLARATIONS
+========================= */
 
 DeclarationList {
-  Declaration (Comma Declaration)*
+  Declaration
+  | DeclarationList Comma Declaration
 }
 
 Declaration {
-  Style
-  | Attribute
-  | Id
-  | Class
+  ClassDeclaration
+  | IdDeclaration
+  | StyleDeclaration
+  | AttributeDeclaration
 }
 
-Style {
-  Identifier Colon PropertyValue
+ClassDeclaration {
+  Identifier
 }
 
-Attribute {
-  Identifier "=" AttributeValue
+IdDeclaration {
+  Hash Identifier
 }
 
-Id {
-  IdToken
+StyleDeclaration {
+  Identifier Colon Value
 }
 
-Class {
-  ClassToken
+AttributeDeclaration {
+  Identifier Equals Value
 }
 
-/* -------------------------
-   Tokens
--------------------------- */
+/* =========================
+   PARAGRAPHS
+========================= */
+
+Paragraph {
+  InlineSequence ParagraphEnd
+}
+
+InlineSequence {
+  Inline+
+}
+
+ParagraphEnd {
+  NewLine NewLine
+  | NewLine
+}
+
+Inline {
+  Text
+  | MustacheSpan
+}
+
+MustacheSpan {
+  BlockOpen
+  DeclarationList?
+  SpanContent
+  BlockClose
+}
+
+
+SpanContent {
+  Space SpanText
+}
+
+/* =========================
+   COMMANDS
+========================= */
+
+PageBreak {
+  PageToken
+}
+
+ColumnBreak {
+  ColumnToken
+}
+
+SnippetBreak {
+  SnippetToken
+}
+
+/* =========================
+   TOKENS
+========================= */
 
 @tokens {
 
-  PageToken    { "\\page" }
-  SnippetToken { "\\snippet" }
-  ColumnToken  { "\\column" }
-
-  /* ---------- text ---------- */
-
-  RawText {
-    ![\\{}\n]+
+  PageToken {
+    "\\page"
   }
 
-  NewLine { "\n" }
+  ColumnToken {
+    "\\column"
+  }
 
-  /* ---------- CSS style ---------- */
+  SnippetToken {
+    "\\snippet"
+  }
+
+  BlockOpen {
+    "{{"
+  }
+
+  BlockClose {
+    "}}"
+  }
+
+  Hash {
+    "#"
+  }
+
+  Colon {
+    ":"
+  }
+
+  Equals {
+    "="
+  }
+
+  Comma {
+    ","
+  }
+
+  Space {
+    " "+
+  }
 
   Identifier {
-    $[a-zA-Z_-] ($[a-zA-Z0-9_-])*
+    $[a-zA-Z_]
+    $[a-zA-Z0-9_-]*
   }
 
-  Colon { ":" }
-
-  PropertyValue {
-    ![;\n}]+
-  }
-    Comma { "," }
-
-  /* ---------- HTML-like attributes ---------- */
-
-  AttributeValue {
-    String | UnquotedValue
+  Value {
+    ![\n,}]+
   }
 
-String {
-  "\"" StringContent "\""
-}
-
-StringContent {
-  StringChar*
-}
-
-StringChar {
-  !["\\]
-  | EscapedQuote
-}
-
-EscapedQuote {
-  "\\\""
-}
-
-  UnquotedValue {
-    ![\s"{}]+
+  Text {
+    ![{}\\\n]+
   }
 
-  "="
-
-  /* ---------- ID / Class syntax ---------- */
-
-  IdName {
-    $[a-zA-Z_]($[a-zA-Z0-9_-])*
+  SpanText {
+    ![{}\n#:=,]($[{}\n])*
   }
 
-  ClassName {
-    $[a-zA-Z_]($[a-zA-Z0-9_-])*
+  NewLine {
+    "\n"
   }
-
-  IdToken {
-    "#" IdName
-  }
-
-  ClassToken {
-    "." ClassName
-  }
-
-  /* ---------- block syntax ---------- */
-
-  BlockStart { "{{" }
-  BlockEnd   { "}}" }
-
-  "{" "}"
 }
